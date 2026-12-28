@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: pobierz kod z repo
+        uses: actions/checkout@v4
+
+      - name: utwórz tymczasowy plik .env
+        run: |
+          echo "DB_NAME=ecommerce" > .env
+          echo "DB_USER=postgres" >> .env
+          echo "DB_PASSWORD=test_password" >> .env
+          echo "RABBITMQ_USER=guest" >> .env
+          echo "RABBITMQ_PASS=guest" >> .env
+
+      - name: sprawdź poprawność docker-compose.yaml
+        run: docker compose config -q
+
+      - name: zbuduj wszystkie obrazy
+        run: docker compose build
