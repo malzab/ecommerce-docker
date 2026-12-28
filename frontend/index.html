@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Sklep Docker E-commerce</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; }
+        .product-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #d2d2d2;
+        }
+        button { background: blue; color: white; padding: 8px 15px; border: none; cursor: pointer; border-radius: 4px; }
+        .order { border-bottom: 1px solid #d2d2d2; padding: 8px 0; }
+        .add-form {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .add-form input {
+            padding: 8px;
+            border: 1px solid #d2d2d2;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Sklep Docker E-commerce</h1>
+    <div id="products"></div>
+
+    <h2>Twoje zamówienia</h2>
+    <div id="orders"></div>
+
+    <h2>Dodaj nowy produkt</h2>
+    <form id="productForm" class="add-form">
+        <input type="text" id="prodName" placeholder="Nazwa produktu" required>
+        <input type="number" id="prodPrice" placeholder="Cena (zł)" step="0.01" min="0.01" required>
+        <input type="number" id="prodStock" placeholder="Ilość (szt.)" min="1" required>
+        <button type="submit">Dodaj produkt</button>
+    </form>
+
+    <script>
+        async function loadProducts() {
+            const res = await fetch('/api/products');
+            const data = await res.json();
+            document.getElementById('products').innerHTML = data.products.map(p => `
+                <div class="product-row">
+                    <span>
+                        <strong>${p.name}</strong> — ${p.price} zł (dostępnych: ${p.stock} szt.)
+                    </span>
+                    <button onclick="orderProduct(${p.id})">Kup 1 szt.</button>
+                </div>
+            `).join('');
+        }
+
+        async function orderProduct(productId) {
+            await fetch('/api/orders', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({product_id: productId, quantity: 1})
+            });
+            loadOrders();
+        }
+
+        async function loadOrders() {
+            const res = await fetch('/api/orders');
+            const data = await res.json();
+            document.getElementById('orders').innerHTML = data.orders.map(o => `
+                <div class="order">
+                    Zamówienie #${o.id}: <strong>${o.product}</strong> (x${o.quantity})
+                    <small>(${o.created_at})</small>
+                </div>
+            `).join('') || '<p>Brak zamówień.</p>';
+        }
+
+        document.getElementById('productForm').onsubmit = async (e) => {
+            e.preventDefault();
+            await fetch('/api/products', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    name: document.getElementById('prodName').value,
+                    price: document.getElementById('prodPrice').value,
+                    stock: document.getElementById('prodStock').value
+                })
+            });
+            document.getElementById('productForm').reset();
+            loadProducts();
+        };
+
+        loadProducts();
+        loadOrders();
+        setInterval(loadOrders, 3000);
+    </script>
+</body>
+</html>
